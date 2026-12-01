@@ -57,6 +57,22 @@ function ctx(cwd = CWD) {
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
+// full-screen apps are driven through a Unix pseudo-terminal
+const unixTest = (name, fn) => tests.push([name, fn, process.platform === 'win32' && 'needs a Unix pseudo-terminal']);
+
+// A stand-in program that runs `source` with Node: a shell script, or on Windows the
+// kind of .cmd wrapper npm installs.
+function fakeBinary(file, source) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const script = `${file}-impl.js`;
+  fs.writeFileSync(script, source);
+  if (process.platform === 'win32') {
+    fs.writeFileSync(`${file}.cmd`, `@ECHO off\r\n"node"  "%dp0%\\${path.basename(script)}" %*\r\n`);
+    return `${file}.cmd`;
+  }
+  fs.writeFileSync(file, `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, { mode: 0o755 });
+  return file;
+}
 
 test('quota failure falls over to the junie dialect', async () => {
   reset();
@@ -240,9 +256,7 @@ test('the connect wizard probes, offers a protocol pick, and saves in order', as
   reset();
   const config = loadConfig();
   const registry = new Registry(config.home, config);
-  const shim = path.join(root, 'cli-shim');
-  fs.writeFileSync(shim, `#!/bin/sh\nFAKE_STATE_DIR=${root} exec ${process.execPath} ${path.join(DIR, 'fake-junie.js')} "$@"\n`);
-  fs.chmodSync(shim, 0o755);
+  const shim = fakeBinary(path.join(root, 'cli-shim'), `process.env.FAKE_STATE_DIR = ${JSON.stringify(root)};\nrequire(${JSON.stringify(path.join(DIR, 'fake-junie.js'))});\n`);
 
   const answers = ['mycli', shim, '', '', 'y', 'y'];
   const asked = [];
@@ -368,7 +382,7 @@ test('relay --new starts a fresh session instead of continuing the last one', ()
   assert.ok(c && c !== a, '--new should create a different session');
 });
 
-test('a full-screen app is driven through a pseudo-terminal and its reply is read off the screen', async () => {
+unixTest('a full-screen app is driven through a pseudo-terminal and its reply is read off the screen', async () => {
   const { runPty } = require('../lib/ptyrun');
   const def = { command: process.execPath, pty: { cols: 100, rows: 24, startupMs: 8000, quietMs: 400, idleMs: 900, minWaitMs: 500 } };
   const r = await runPty({ def, args: [path.join(DIR, 'fake-tui.js')], prompt: 'Reply with exactly the nine characters: RELAY_OK', cwd: CWD, env: process.env, timeoutMs: 30000 });
@@ -376,7 +390,7 @@ test('a full-screen app is driven through a pseudo-terminal and its reply is rea
   assert.equal(r.text, 'RELAY_OK', `got: ${JSON.stringify(r.text)}`);
 });
 
-test('pty backend returns a normal result through Backend.run, with multi-line prompts', async () => {
+unixTest('pty backend returns a normal result through Backend.run, with multi-line prompts', async () => {
   const { Backend } = require('../lib/backend');
   const def = { command: process.execPath, dialect: 'pty', protocol: { args: [path.join(DIR, 'fake-tui.js')] }, pty: { cols: 100, rows: 24, startupMs: 8000, quietMs: 400, idleMs: 900, minWaitMs: 500 }, quota: [], auth: [] };
   const res = await new Backend(def, { timeoutMs: 30000 }).run({ prompt: 'first line\nsecond line please echo', digest: '', systemPrompt: '', cwd: CWD });
@@ -385,7 +399,7 @@ test('pty backend returns a normal result through Backend.run, with multi-line p
   assert.equal(res.dialect, 'pty');
 });
 
-test('an app that objects to scripted use is reported as blocked, not as an answer', async () => {
+unixTest('an app that objects to scripted use is reported as blocked, not as an answer', async () => {
   const { Backend } = require('../lib/backend');
   const def = { command: process.execPath, dialect: 'pty', protocol: { args: [path.join(DIR, 'fake-tui.js')] }, env: { FAKE_REPLY: 'Error: this message breaks the usage policy (Scripted or automated use). Strike 1 today.' }, pty: { cols: 100, rows: 24, startupMs: 8000, quietMs: 400, idleMs: 900, minWaitMs: 500 }, quota: [], auth: [] };
   const res = await new Backend(def, { timeoutMs: 30000 }).run({ prompt: 'hello there friend', digest: '', systemPrompt: '', cwd: CWD });
@@ -1016,10 +1030,10 @@ test('scan keeps each cli\'s launch arguments, and text clis get no stream-json 
   reset({ order: ['jd'], backends: { jd: LAYOUT.backends.jd } });
   const scanner = require('../lib/scanner');
   // stand-in binaries only, so the result doesn't depend on what this machine has installed
-  for (const name of ['ollama', 'goose']) fs.chmodSync(put(`scanbin/${name}`, '#!/bin/sh\necho 1.0\n'), 0o755);
+  for (const name of ['ollama', 'goose']) fakeBinary(path.join(root, 'scanbin', name), "console.log('1.0');\n");
   const realPath = process.env.PATH;
   const realDirs = scanner.COMMON_DIRS.splice(0);
-  process.env.PATH = `${path.join(root, 'scanbin')}:/usr/bin:/bin`;
+  process.env.PATH = [path.join(root, 'scanbin'), path.dirname(process.execPath)].join(path.delimiter);
   try {
     const cfg = loadConfig();
     const added = scanner.autoConnectAll(cfg, new Registry(cfg.home, cfg)).added;
@@ -1362,7 +1376,13 @@ function sessionIdOf(agent) {
 
 (async () => {
   let failed = 0;
-  for (const [name, fn] of tests) {
+  let skipped = 0;
+  for (const [name, fn, skip] of tests) {
+    if (skip) {
+      skipped += 1;
+      console.log(`  skip ${name} (${skip})`);
+      continue;
+    }
     try {
       await fn();
       console.log(`  ok   ${name}`);
@@ -1371,7 +1391,7 @@ function sessionIdOf(agent) {
       console.log(`  FAIL ${name}\n       ${String(err.message).split('\n').join('\n       ')}`);
     }
   }
-  console.log(`\n${tests.length - failed}/${tests.length} passed`);
+  console.log(`\n${tests.length - failed - skipped}/${tests.length - skipped} passed${skipped ? `, ${skipped} skipped` : ''}`);
   fs.rmSync(root, { recursive: true, force: true });
   process.exit(failed ? 1 : 0);
 })();
