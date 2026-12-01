@@ -47,7 +47,9 @@ function applyPrefs() {
   else root.dataset.theme = prefs.theme;
   root.dataset.text = prefs.text;
   document.querySelectorAll('.segmented[data-pref] button').forEach((b) => {
-    b.classList.toggle('active', prefs[b.parentElement.dataset.pref] === b.dataset.value);
+    const on = prefs[b.parentElement.dataset.pref] === b.dataset.value;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
   });
   $('prefEnter').checked = prefs.enterSends;
   $('prefDictation').checked = Boolean(Speech) && prefs.dictation;
@@ -381,6 +383,7 @@ async function send(prompt, files = []) {
   userEl.classList.add('fresh');
   const turn = { sid, userEl, el, text: '', relay: '', thinking: '', tools: [], notes: [], failed: null, ok: false, started: Date.now(), frame: 0 };
   state.turn = turn;
+  $('announce').textContent = 'Working…';
   $('content').classList.remove('is-home');
   $('thread').querySelector('.last')?.classList.remove('last');
   $('thread').append(userEl, el);
@@ -423,6 +426,7 @@ async function send(prompt, files = []) {
   clearInterval(turn.timer);
   cancelAnimationFrame(turn.frame);
   state.turn = null;
+  if (accepted) $('announce').textContent = turn.failed ? 'The reply did not finish.' : 'Reply finished.';
 
   if (!accepted) {
     // nothing reached a CLI, so give the person their message back
@@ -878,12 +882,12 @@ async function searchPalette() {
   const query = $('paletteInput').value.trim().toLowerCase();
   const seq = ++paletteSeq;
   const commands = [
-    { title: 'New chat', icon: 'compose', key: '⇧⌘O', run: () => newChat() },
+    { title: 'New chat', icon: 'compose', key: keyText('⇧⌘O'), run: () => newChat() },
     { title: 'Settings', icon: 'settings', run: () => openSettings('general') },
     { title: 'Custom instructions', icon: 'edit', run: () => openSettings('instructions') },
     { title: 'CLIs and models', icon: 'settings', run: () => openSettings('models') },
     { title: 'Change project folder', icon: 'folder', run: () => openFolders() },
-    { title: 'Show or hide sidebar', icon: 'sidebar', key: '⌘B', run: () => toggleSidebar() },
+    { title: 'Show or hide sidebar', icon: 'sidebar', key: keyText('⌘B'), run: () => toggleSidebar() },
     { title: 'Show or hide activity log', icon: 'activity', run: () => toggleActivity() },
     { title: 'Export this chat', icon: 'download', run: () => exportChat(state.chat.sid) },
   ].filter((c) => c.title.toLowerCase().includes(query));
@@ -954,7 +958,11 @@ const STRATEGY_HINTS = {
 function renderBackends() {
   const s = state.status;
   if (!s) return;
-  document.querySelectorAll('#strategies button').forEach((b) => b.classList.toggle('active', b.dataset.strategy === s.strategy));
+  document.querySelectorAll('#strategies button').forEach((b) => {
+    const on = b.dataset.strategy === s.strategy;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
   $('strategyHint').textContent = STRATEGY_HINTS[s.strategy] || '';
   const html = s.backends
     .map((b, i) => {
@@ -972,7 +980,12 @@ function renderBackends() {
 }
 
 async function showPane(name) {
-  document.querySelectorAll('.settings-nav button').forEach((b) => b.classList.toggle('active', b.dataset.pane === name));
+  document.querySelectorAll('.settings-nav button').forEach((b) => {
+    const on = b.dataset.pane === name;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('active', p.dataset.pane === name));
   if (name === 'models') renderBackends();
   if (name === 'instructions') {
@@ -1315,7 +1328,22 @@ function bind() {
   });
 }
 
+// Shortcuts are written for the Mac; elsewhere the same ones use Ctrl and Enter.
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const keyText = (text) =>
+  IS_MAC ? text : text.replace(/⇧⌘/g, 'Ctrl+Shift+').replace(/⌘ ?/g, 'Ctrl+').replace(/⇧ ?/g, 'Shift+').replace(/Return/g, 'Enter');
+
+function localizeKeys() {
+  document.querySelectorAll('kbd, [data-keys]').forEach((el) => {
+    el.textContent = keyText(el.textContent);
+  });
+  document.querySelectorAll('[title*="⌘"]').forEach((el) => {
+    el.title = keyText(el.title);
+  });
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  localizeKeys();
   applyPrefs();
   bind();
   const hour = new Date().getHours();

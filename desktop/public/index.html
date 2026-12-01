@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
   <title>Relay</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230a7aff'/><path d='M9 16h14m-6-6 6 6-6 6' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
@@ -43,7 +45,7 @@
       <div class="sidebar-top">
         <div class="brand">
           <span class="mark" aria-hidden="true"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
-          <span>Relay</span>
+          <span translate="no">Relay</span>
         </div>
         <button class="icon-btn" data-do="toggle-sidebar" title="Hide sidebar (⌘B)" aria-label="Hide sidebar"><svg class="ic"><use href="#i-sidebar"/></svg></button>
       </div>
@@ -68,7 +70,7 @@
       </header>
 
       <div class="stage">
-        <div class="messages" id="messages"><div class="thread" id="thread" aria-live="polite"></div></div>
+        <div class="messages" id="messages"><div class="thread" id="thread"></div></div>
         <div class="activity" id="activity" hidden><div class="activity-log" id="activityLog"><div>[relay] Ready.</div></div></div>
         <button class="jump" id="btnJump" title="Jump to latest" aria-label="Jump to latest" hidden><svg class="ic"><use href="#i-arrow-down"/></svg></button>
       </div>
@@ -129,7 +131,7 @@
   </div>
 
   <dialog class="dialog palette" id="palette" aria-label="Search chats and commands">
-    <input id="paletteInput" type="text" placeholder="Search chats and commands" autocomplete="off" spellcheck="false" aria-label="Search">
+    <input id="paletteInput" type="text" placeholder="Search chats and commands…" autocomplete="off" spellcheck="false" aria-label="Search">
     <div class="palette-results" id="paletteResults" role="listbox"></div>
   </dialog>
 
@@ -138,7 +140,7 @@
     <p class="note">CLIs work inside this folder, and Relay keeps its progress notes in the folder's AGENTS.md. Choosing a folder starts a new chat there.</p>
     <div class="folder-list" id="folderList"></div>
     <form class="inline-form" id="folderForm">
-      <input id="folderInput" type="text" placeholder="/path/to/project or ~/project" aria-label="Folder path" spellcheck="false">
+      <input id="folderInput" type="text" name="folder" autocomplete="off" placeholder="/path/to/project or ~/project…" aria-label="Folder path" spellcheck="false">
       <button class="btn primary">Open</button>
     </form>
   </dialog>
@@ -158,13 +160,13 @@
 
       <section class="pane active" data-pane="general">
         <h3>General</h3>
-        <div class="field"><label>Appearance</label>
-          <div class="segmented" data-pref="theme"><button data-value="system">System</button><button data-value="light">Light</button><button data-value="dark">Dark</button></div>
+        <div class="field"><span class="field-name" id="labelTheme">Appearance</span>
+          <div class="segmented" data-pref="theme" role="group" aria-labelledby="labelTheme"><button data-value="system">System</button><button data-value="light">Light</button><button data-value="dark">Dark</button></div>
         </div>
-        <div class="field"><label>Text size</label>
-          <div class="segmented" data-pref="text"><button data-value="default">Default</button><button data-value="large">Large</button></div>
+        <div class="field"><span class="field-name" id="labelText">Text size</span>
+          <div class="segmented" data-pref="text" role="group" aria-labelledby="labelText"><button data-value="default">Default</button><button data-value="large">Large</button></div>
         </div>
-        <div class="field"><label for="prefEnter">Return sends the message<small>Off: use ⌘ Return to send.</small></label><input type="checkbox" role="switch" id="prefEnter" data-pref="enterSends"></div>
+        <div class="field"><label for="prefEnter"><span data-keys>Return sends the message</span><small data-keys>Off: use ⌘ Return to send.</small></label><input type="checkbox" role="switch" id="prefEnter" data-pref="enterSends"></div>
         <div class="field"><label for="prefDictation">Voice dictation<small id="dictationNote">Uses your browser's speech service. In Chrome, your audio is sent to Google to be turned into text.</small></label><input type="checkbox" role="switch" id="prefDictation" data-pref="dictation"></div>
       </section>
 
@@ -177,8 +179,8 @@
 
       <section class="pane" data-pane="models">
         <h3>CLIs and models</h3>
-        <div class="field"><label>Routing<small id="strategyHint"></small></label>
-          <div class="segmented" id="strategies"><button data-strategy="priority">Priority</button><button data-strategy="pool">Pool</button><button data-strategy="free-first">Free first</button></div>
+        <div class="field"><span class="field-name"><span id="labelRouting">Routing</span><small id="strategyHint"></small></span>
+          <div class="segmented" id="strategies" role="group" aria-labelledby="labelRouting"><button data-strategy="priority">Priority</button><button data-strategy="pool">Pool</button><button data-strategy="free-first">Free first</button></div>
         </div>
         <h4>Connected, in priority order</h4>
         <div class="card-list" id="backendList"></div>
@@ -219,6 +221,7 @@
     </div>
   </dialog>
 
+  <div class="sr-only" id="announce" role="status"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastAction" hidden></button></div>
 
   <script src="markdown.js"></script>

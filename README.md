@@ -348,7 +348,7 @@ The same backends can be declared in `~/.relay/config.json`:
 npm test
 ```
 
-74 checks, mostly against fake CLIs: failover on quota, native resume vs digest import,
+75 checks, mostly against fake CLIs: failover on quota, native resume vs digest import,
 text-dialect inlining, AGENTS.md block replacement, pinning, cooldown vs hard
 marks, cross-directory references, protocol classification from real `--help`
 output, the connect wizard, interruption, missing binaries, auto mode, tags, skills, the desktop server and its access control, desktop chats and attachments, safe reply rendering, secret redaction and cross-platform command lookup. The terminal-screen

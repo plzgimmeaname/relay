@@ -200,24 +200,6 @@
     });
   }
 
-  /* Scroll reveal -------------------------------------------------------- */
-  var revealItems = document.querySelectorAll(".reveal");
-  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if ("IntersectionObserver" in window && !reducedMotion) {
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
-    revealItems.forEach(function (item) { observer.observe(item); });
-  } else {
-    revealItems.forEach(function (item) { item.classList.add("is-visible"); });
-  }
-
   /* Sliding thumbs under the segmented controls --------------------------- */
   // a CSS transition retargets from the thumb's current position, so a second
   // click mid-move redirects it without a jump

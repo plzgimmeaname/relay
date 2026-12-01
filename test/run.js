@@ -1374,6 +1374,12 @@ function sessionIdOf(agent) {
   return agent.session && agent.session.header.sid;
 }
 
+test('portable: the desktop bundle parses, whichever line endings the checkout has', () => {
+  const { bundle, stripShebang } = require('../scripts/build-desktop');
+  for (const eol of ['\n', '\r\n']) assert.equal(stripShebang(`#!/usr/bin/env node${eol}run();`), 'run();');
+  new (require('vm').Script)(bundle());
+});
+
 (async () => {
   let failed = 0;
   let skipped = 0;

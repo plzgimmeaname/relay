@@ -18,12 +18,15 @@ function run(command, args) {
   if (res.error || res.status !== 0) throw new Error(`${command} ${args[0]} failed${res.error ? `: ${res.error.message}` : ''}`);
 }
 
+// Windows checkouts end lines with \r\n, and `.` stops before \r.
+const stripShebang = (source) => source.replace(/^#!.*(\r?\n|$)/, '');
+
 // An embedded script can only require Node's own modules, so relay's modules are
 // joined into one file with a small loader.
 function bundle() {
   const files = ['package.json', ...['lib', 'desktop'].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith('.js')).map((f) => `${dir}/${f}`))];
   const modules = files.map((file) => {
-    const source = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^#!.*\n/, '');
+    const source = stripShebang(fs.readFileSync(path.join(ROOT, file), 'utf8'));
     const body = file.endsWith('.json') ? `module.exports = ${source};` : source;
     return `${JSON.stringify(file)}: function (module, exports, require, __dirname, __filename) {\n${body}\n}`;
   });
@@ -132,4 +135,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { build, bundle };
+module.exports = { build, bundle, stripShebang };

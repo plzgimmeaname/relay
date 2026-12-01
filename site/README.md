@@ -22,12 +22,12 @@ The page has a content security policy. If you change the one inline script in `
 
 - `index.html` — page structure and copy
 - `styles.css` — design system, layout and responsive rules
-- `app.js` — copy buttons, screenshot tabs, strategy switcher, segmented-control thumbs, mobile menu, scroll reveals
+- `app.js` — copy buttons, screenshot tabs, strategy switcher, segmented-control thumbs, mobile menu
 - `assets/` — desktop app screenshots (taken with demo data)
 - `favicon.svg` — brand mark
 
 ## Things you may want to change
 
 - **Domain / social preview:** `og:url` and `og:image` in `index.html` currently point at the GitHub repo and raw screenshot. Update them if you use a custom domain.
-- **Pricing/licensing:** the page intentionally makes no licensing or price claims. The `#install` section is a neutral "Get Relay" block. Add your plan names, prices and checkout links there when they're ready.
+- **Pricing/licensing:** the page intentionally makes no licensing or price claims. Add plan names, prices and checkout links near the `#install` section when they're ready.
 - **Links:** GitHub links point to `plzgimmeaname/relay`; change them if the product moves.
