@@ -5,52 +5,31 @@
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg: #ffffff;
-  --bg-alt: #f5f5f7;
-  --card: #f5f5f7;
-  --card-on-alt: #ffffff;
-  --raised: #ffffff;
-  --fill: rgba(0, 0, 0, 0.05);
-  --hairline: rgba(0, 0, 0, 0.1);
-  --text: #1d1d1f;
-  --text-2: #56565c;
-  --text-3: #6e6e73;
+  --bg: light-dark(#ffffff, #000000);
+  --bg-alt: light-dark(#f5f5f7, #0e0e10);
+  --card: light-dark(#f5f5f7, #161618);
+  --card-on-alt: light-dark(#ffffff, #1a1a1d);
+  --raised: light-dark(#ffffff, #1c1c1e);
+  --fill: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+  --hairline: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.12));
+  --text: light-dark(#1d1d1f, #f5f5f7);
+  --text-2: light-dark(#56565c, #b6b6bd);
+  --text-3: light-dark(#6e6e73, #98989f);
   --accent: #0071e3;
-  --accent-text: #0066cc;
-  --accent-soft: rgba(0, 113, 227, 0.1);
-  --green: #187a35;
-  --orange: #8f4f00;
-  --nav: rgba(255, 255, 255, 0.72);
-  --thumb: #ffffff;
+  --accent-text: light-dark(#0066cc, #4aa6ff);
+  --accent-soft: light-dark(rgba(0, 113, 227, 0.1), rgba(10, 132, 255, 0.18));
+  --green: light-dark(#187a35, #32d74b);
+  --orange: light-dark(#8f4f00, #ffa726);
+  --nav: light-dark(rgba(255, 255, 255, 0.72), rgba(0, 0, 0, 0.7));
+  --thumb: light-dark(#ffffff, #5a5a5f);
   --shadow-thumb: 0 1px 4px rgba(0, 0, 0, 0.14);
-  --shadow-window: 0 30px 80px rgba(0, 0, 0, 0.13), 0 4px 16px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  --shadow-window: 0 30px 80px light-dark(rgba(0, 0, 0, 0.13), rgba(0, 0, 0, 0.6)), 0 4px 16px light-dark(rgba(0, 0, 0, 0.06), transparent), 0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
 
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --radius: 14px;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000000;
-    --bg-alt: #0e0e10;
-    --card: #161618;
-    --card-on-alt: #1a1a1d;
-    --raised: #1c1c1e;
-    --fill: rgba(255, 255, 255, 0.08);
-    --hairline: rgba(255, 255, 255, 0.12);
-    --text: #f5f5f7;
-    --text-2: #b6b6bd;
-    --text-3: #98989f;
-    --accent: #0071e3;
-    --accent-text: #4aa6ff;
-    --accent-soft: rgba(10, 132, 255, 0.18);
-    --green: #32d74b;
-    --orange: #ffa726;
-    --nav: rgba(0, 0, 0, 0.7);
-    --thumb: #5a5a5f;
-    --shadow-window: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 0.5px rgba(255, 255, 255, 0.16);
-  }
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; padding: 0; }
@@ -113,6 +92,12 @@ h3 { font-size: 1.0625rem; line-height: 1.3; font-weight: 650; letter-spacing: -
 .menu-close-icon { display: none; }
 .menu-toggle[aria-expanded="true"] .menu-open-icon { display: none; }
 .menu-toggle[aria-expanded="true"] .menu-close-icon { display: block; }
+
+.theme-toggle { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--text-2); }
+.theme-toggle:hover { background: var(--fill); color: var(--text); }
+.theme-toggle .icon { width: 18px; height: 18px; }
+/* without scripts the button can't work, so the page just follows the system */
+html:not(.js) .theme-toggle { display: none; }
 
 /* ---------- Hero: the claim, then the handoff itself ---------- */
 

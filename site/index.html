@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-oc8rDlDlmhVT8637P/2Cd0gUE84p2uenXjSPQKBTa9Y='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Relay — One session. Every AI coding CLI.</title>
@@ -18,12 +18,14 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script>document.documentElement.classList.add("js");</script>
+  <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("relay.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
     <symbol id="i-logo" viewBox="0 0 32 32">
         <rect width="32" height="32" rx="8" fill="#0a7aff"/>
         <path d="M9 16h14m-6-6 6 6-6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -52,6 +54,7 @@
       </nav>
 
       <div class="nav-actions">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
         <a class="btn btn-small btn-primary" href="https://github.com/plzgimmeaname/relay" target="_blank" rel="noopener noreferrer">GitHub</a>
         <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
           <svg class="icon menu-open-icon"><use href="#i-menu"/></svg>
@@ -122,6 +125,7 @@
               <button class="showcase-tab" type="button" role="tab" id="tab-preview" aria-controls="panel-preview" aria-selected="false" tabindex="-1" data-showcase="preview">Preview</button>
               <button class="showcase-tab" type="button" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="false" tabindex="-1" data-showcase="search">Search</button>
               <button class="showcase-tab" type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-showcase="settings">Settings</button>
+              <button class="showcase-tab" type="button" role="tab" id="tab-dark" aria-controls="panel-dark" aria-selected="false" tabindex="-1" data-showcase="dark">Dark mode</button>
             </div>
             <div class="showcase-url" aria-hidden="true"><span class="url-dot"></span> relay desktop</div>
           </div>
@@ -140,6 +144,9 @@
             </div>
             <div class="showcase-panel" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" data-panel="settings" hidden>
               <img src="assets/app-settings.png" alt="Settings for routing and the order of connected CLIs" width="1240" height="820" loading="lazy">
+            </div>
+            <div class="showcase-panel" role="tabpanel" id="panel-dark" aria-labelledby="tab-dark" data-panel="dark" hidden>
+              <img src="assets/app-dark.png" alt="The same chat in dark mode, with a button in the toolbar to switch back to light" width="1240" height="820" loading="lazy">
             </div>
           </div>
         </div>

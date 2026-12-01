@@ -41,11 +41,26 @@ function savePref(key, value) {
 
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+/* The toolbar button flips between light and dark; Settings can hand it back to the system. */
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => (prefs.theme === 'system' ? systemDark.matches : prefs.theme === 'dark');
+const toggleTheme = () => savePref('theme', isDark() ? 'light' : 'dark');
+
+function paintThemeButton() {
+  const label = `Switch to ${isDark() ? 'light' : 'dark'} mode`;
+  const button = $('btnTheme');
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.querySelector('use').setAttribute('href', isDark() ? '#i-sun' : '#i-moon');
+}
+systemDark.addEventListener('change', () => paintThemeButton());
+
 function applyPrefs() {
   const root = document.documentElement;
   if (prefs.theme === 'system') delete root.dataset.theme;
   else root.dataset.theme = prefs.theme;
   root.dataset.text = prefs.text;
+  paintThemeButton();
   document.querySelectorAll('.segmented[data-pref] button').forEach((b) => {
     const on = prefs[b.parentElement.dataset.pref] === b.dataset.value;
     b.classList.toggle('active', on);
@@ -884,6 +899,7 @@ async function searchPalette() {
   const commands = [
     { title: 'New chat', icon: 'compose', key: keyText('⇧⌘O'), run: () => newChat() },
     { title: 'Settings', icon: 'settings', run: () => openSettings('general') },
+    { title: `Switch to ${isDark() ? 'light' : 'dark'} mode`, icon: isDark() ? 'sun' : 'moon', run: toggleTheme },
     { title: 'Custom instructions', icon: 'edit', run: () => openSettings('instructions') },
     { title: 'CLIs and models', icon: 'settings', run: () => openSettings('models') },
     { title: 'Change project folder', icon: 'folder', run: () => openFolders() },
@@ -1080,6 +1096,7 @@ function toggleActivity() {
 }
 
 const ACTIONS = {
+  theme: toggleTheme,
   'toggle-sidebar': toggleSidebar,
   'new-chat': () => newChat(),
   search: openPalette,

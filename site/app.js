@@ -2,6 +2,44 @@
 (function () {
   "use strict";
 
+  /* Light and dark ------------------------------------------------------- */
+  // follows the system until the button is used, then remembers that choice
+  var themeToggle = document.getElementById("themeToggle");
+  var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function isDark() {
+    var chosen = document.documentElement.dataset.theme;
+    return chosen ? chosen === "dark" : systemDark.matches;
+  }
+
+  function paintTheme() {
+    if (!themeToggle) return;
+    var dark = isDark();
+    var label = "Switch to " + (dark ? "light" : "dark") + " mode";
+    themeToggle.setAttribute("aria-label", label);
+    themeToggle.title = label;
+    themeToggle.querySelector("use").setAttribute("href", dark ? "#i-sun" : "#i-moon");
+    // the browser's own bar follows the page, whichever scheme the system is in
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+      meta.content = dark ? "#000000" : "#ffffff";
+    });
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      var next = isDark() ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem("relay.theme", next);
+      } catch (e) {
+        /* the choice lasts until the page is closed */
+      }
+      paintTheme();
+    });
+    systemDark.addEventListener("change", paintTheme);
+    paintTheme();
+  }
+
   /* Toast + clipboard ---------------------------------------------------- */
   var toast = document.getElementById("toast");
   var toastTimer;
@@ -92,7 +130,8 @@
     failover: "When a CLI hits its limit, Relay tells you and hands the same turn to the next ready one.",
     preview: "Open HTML or SVG from a reply beside the chat. Scripts and network loads stay blocked.",
     search: "Press Command K to find any past chat or run a command.",
-    settings: "Choose how turns are routed and which CLI goes first."
+    settings: "Choose how turns are routed and which CLI goes first.",
+    dark: "One button in the toolbar switches between light and dark. Settings can follow your system instead."
   };
   var showcaseCaption = document.getElementById("showcaseCaption");
   var showcaseTabs = Array.prototype.slice.call(document.querySelectorAll("[data-showcase]"));

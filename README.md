@@ -86,6 +86,7 @@ Start a line with `@` to talk to one CLI directly. It works inside relay and fro
 | --------------------------- | ---------------------------------------------------------------- |
 | `@qwen explain this`        | one prompt to qwen; your current CLI stays as it was             |
 | `@claude:opus …` · `@opus …`| same, on that model                                              |
+| `[@claude/sonnet] …`        | the bracketed form works too, as in multi-step prompts           |
 | `@claude /cost`             | the CLI's slash command, sent exactly as typed                   |
 | `@claude !mcp list`         | its terminal subcommand (shell: `relay @claude mcp list`)        |
 | `@claude`                   | its own interactive UI, resuming this conversation when it can   |
@@ -135,6 +136,8 @@ follow, so read it (`relay skill show <name>`) before using one you didn't write
 
 ![The Relay desktop app](docs/media/desktop_main.png)
 
+![The desktop app in dark mode](site/assets/app-dark.png)
+
 - **Chats** are relay sessions, shared with the terminal. Open an old one to carry on with it;
   search, rename, pin, export as Markdown, or delete (with undo; deleted chats move to
   `~/.relay/trash/`).
@@ -146,7 +149,8 @@ follow, so read it (`relay skill show <name>`) before using one you didn't write
   placed in the prompt, other files are passed as a path), `/` for commands and skills, `@` for a CLI.
 - **Preview** shows HTML and SVG from a reply with scripts and network loads blocked.
 - **Also:** project folder switching, custom instructions (`NOTES.md`, used by the terminal too),
-  routing and CLI order, logs, light/dark, text size, and shortcuts (⌘K search, ⇧⌘O new chat,
+  routing and CLI order, logs, a light/dark toolbar button (Settings can follow the system),
+  text size, and shortcuts (⌘K search, ⇧⌘O new chat,
   ⌘B sidebar, ⌘. stop).
 - **Dictation** is off by default. It uses the browser's speech service; Chrome sends the audio to Google.
 - **Not included:** image generation, share links and reply ratings; nothing local could power them.
@@ -348,7 +352,7 @@ The same backends can be declared in `~/.relay/config.json`:
 npm test
 ```
 
-75 checks, mostly against fake CLIs: failover on quota, native resume vs digest import,
+76 checks, mostly against fake CLIs: failover on quota, native resume vs digest import,
 text-dialect inlining, AGENTS.md block replacement, pinning, cooldown vs hard
 marks, cross-directory references, protocol classification from real `--help`
 output, the connect wizard, interruption, missing binaries, auto mode, tags, skills, the desktop server and its access control, desktop chats and attachments, safe reply rendering, secret redaction and cross-platform command lookup. The terminal-screen

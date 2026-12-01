@@ -13,6 +13,8 @@
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
+      <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
       <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
       <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
       <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/></symbol>
@@ -66,6 +68,7 @@
         <button class="icon-btn show-sidebar" data-do="new-chat" title="New chat" aria-label="New chat"><svg class="ic"><use href="#i-compose"/></svg></button>
         <button class="title-btn" id="btnTitle" aria-haspopup="menu"><span id="chatTitle">New chat</span><svg class="ic ic-sm"><use href="#i-chevron"/></svg></button>
         <div class="spacer"></div>
+        <button class="icon-btn" id="btnTheme" data-do="theme" title="Switch to dark mode" aria-label="Switch to dark mode"><svg class="ic"><use href="#i-moon"/></svg></button>
         <button class="icon-btn" id="btnActivity" data-do="activity" title="Activity log" aria-label="Activity log" aria-pressed="false"><svg class="ic"><use href="#i-activity"/></svg></button>
       </header>
 

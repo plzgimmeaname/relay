@@ -841,6 +841,23 @@ test('tags: cli, cli:model and bare model names resolve, file mentions do not', 
   assert.equal(tags.actionForArgv(['/cost']).kind, 'slash');
 });
 
+test('tags: a single [@cli/model] tag works, and so does /model in multi-step blocks', async () => {
+  reset(claudes('qa', 'qb'));
+  const { parseMultiStepPrompt } = require('../lib/multistep');
+  const { runInput } = require('../lib/webinput');
+  const { app } = ctx();
+  assert.deepEqual(tags.parseTagLine(app, '[@qb/m-3] explain this'), { backend: 'qb', model: 'm-3', rest: 'explain this' });
+  assert.equal(tags.parseTagLine(app, '[WIP] tidy the parser'), null);
+  assert.equal(tags.parseTagLine(app, '[@nobody] hello'), null);
+  const out = await runInput(app, '[@qb/m-3] explain this');
+  assert.equal(out.backend, 'qb');
+  const seen = lastSeen();
+  assert.equal(seen.argv[seen.argv.indexOf('-m') + 1], 'm-3');
+  assert.ok(!seen.text.includes('[@'), 'the tag is not part of the prompt');
+  const steps = parseMultiStepPrompt('[@qa/m-1] plan\n---\n@qb/vendor/m-2 build', ['qa', 'qb']).steps;
+  assert.deepEqual(steps.map((s) => [s.backend, s.model, s.prompt]), [['qa', 'm-1', 'plan'], ['qb', 'vendor/m-2', 'build']]);
+});
+
 test('tags: a slash command reaches the cli exactly as typed, even without a system flag', async () => {
   const qa = fake('fake-claude.js', 'qa', 'ok', 'claude');
   qa.protocol = { systemArgs: [] };
