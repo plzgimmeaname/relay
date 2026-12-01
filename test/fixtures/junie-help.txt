@@ -1,4 +1,4 @@
-Junie 26.11.2 (4100.10) (pid=94934): log file: /Users/n00b/.junie/logs/log-2026-11-19_211459-pid-94934.log
+Junie 26.11.2 (4100.10) (pid=94934): log file: /Users/dev/.junie/logs/log-2026-11-19_211459-pid-94934.log
 Usage: junie [<options>] [<task>] 
 
        ///////               ///                           ///

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Relay — One session. Every AI coding CLI.</title>
   <meta name="description" content="Relay keeps one continuous session across every AI coding CLI. When one runs out of credits, the next picks up mid-task with the full transcript in hand.">
@@ -433,7 +435,7 @@
               <button class="copy-btn" type="button" data-copy="cd relay && npm link && relay" aria-label="Copy link and run command"><svg class="icon"><use href="#i-copy"/></svg></button>
             </div>
             <a class="btn btn-primary btn-block" href="https://github.com/plzgimmeaname/relay" target="_blank" rel="noopener noreferrer">View on GitHub <svg class="icon"><use href="#i-arrow-up"/></svg></a>
-            <p class="install-note">Requires Node 18+. The desktop app opens with <code>relay desktop</code>.</p>
+            <p class="install-note">Requires Node 18+. The desktop app opens with <code>relay desktop</code>, or build a standalone one with <code>npm run build:desktop</code>.</p>
           </div>
         </div>
       </div>
@@ -463,7 +465,7 @@
           </details>
           <details class="faq-item">
             <summary>Where does my code go?<svg class="icon"><use href="#i-chevron"/></svg></summary>
-            <p>Relay runs locally with zero dependencies and no backend of its own. Your prompts still go to whichever CLI you're using, under that tool's own privacy and data terms.</p>
+            <p>Relay runs locally with zero dependencies and no backend of its own. Your prompts still go to whichever CLI you're using, under that tool's own privacy and data terms. The desktop app's local server requires a secret that only your account can read, and Relay keeps its own folder closed to other users on macOS and Linux.</p>
           </details>
           <details class="faq-item">
             <summary>What if my CLI isn't supported?<svg class="icon"><use href="#i-chevron"/></svg></summary>
@@ -471,7 +473,7 @@
           </details>
           <details class="faq-item">
             <summary>Is the desktop app separate?<svg class="icon"><use href="#i-chevron"/></svg></summary>
-            <p>No. It ships with Relay. Run <code>relay desktop</code> for a chat app with history, search, attachments and model choice, or stay in the terminal. Both use the same sessions. Voice dictation is off unless you turn it on; it uses your browser’s speech service, and Chrome sends that audio to Google.</p>
+            <p>No. It ships with Relay. Run <code>relay desktop</code>, or build it into a standalone app that doesn't need Node, for a chat app with history, search, attachments and model choice, or stay in the terminal. Both use the same sessions. Voice dictation is off unless you turn it on; it uses your browser’s speech service, and Chrome sends that audio to Google.</p>
           </details>
         </div>
       </div>

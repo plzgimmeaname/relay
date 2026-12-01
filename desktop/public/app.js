@@ -62,8 +62,14 @@ function applyPrefs() {
 async function api(path, body) {
   const res = await fetch(path, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json();
+  if (res.status === 401) showLocked();
   if (!res.ok || data.ok === false) throw new Error(data.error || `request failed (${res.status})`);
   return data;
+}
+
+// the server restarted or this window was opened without a launch link
+function showLocked() {
+  $('greetingText').textContent = 'This window is signed out. Open Relay again with "relay desktop" or the Relay app.';
 }
 
 // for actions started by the person: failures are shown, not swallowed
@@ -1320,4 +1326,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateComposer();
   $('prompt').focus();
   setInterval(loadStatus, 3000);
+  if (window.EventSource) new EventSource('/api/alive');
 });

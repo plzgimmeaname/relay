@@ -38,7 +38,24 @@ rotation picks up mid-task with the transcript in hand.
 node bin/relay.js              # or: npm link   →  relay
 ```
 
-Requires Node 18+. Nothing is installed into `~/.relay` until you run it.
+Requires Node 18+ on macOS, Linux or Windows. Nothing is installed into `~/.relay` until you run it.
+
+On Windows, CLIs installed with npm work: relay reads their `.cmd` wrapper and starts the program
+behind it, without `cmd.exe`. Full-screen (`pty`) apps need macOS or Linux, plus Python 3.
+
+### Standalone desktop app
+
+```sh
+npm run build:desktop          # needs Node 25.5+ to build; the result needs no Node
+```
+
+On macOS this makes `dist/Relay.app` (drag it to Applications). On Linux and Windows it makes
+`dist/relay-desktop` or `dist/relay-desktop.exe`. A build runs only on the kind of system and
+processor that made it. The app shows its window in Chrome, Edge, Brave or Chromium (otherwise
+your default browser), reads your login shell's `PATH` so it can find your CLIs, and quits a few
+seconds after the last window closes. It is not signed with a developer certificate, so macOS and
+Windows will warn about a copy downloaded from elsewhere. CI builds all three on every push to
+`main`.
 
 ## Quick start
 
@@ -137,8 +154,31 @@ follow, so read it (`relay skill show <name>`) before using one you didn't write
 
 `relay desktop` accepts the same input as the shell: `@qwen …`, `@claude /cost`, imported skills
 (`/name …`), `/skill list|show|use` and `/auto`. Anything that needs a terminal (a CLI's own UI or
-subcommands, and importing or removing skills) tells you what to run instead. The local server only
-answers the app itself: requests from other websites or non-local host names are refused.
+subcommands, and importing or removing skills) tells you what to run instead. See
+[Security](#security) for how the local server is protected.
+
+## Security
+
+relay runs coding agents with your permissions, so:
+
+- **Desktop server:** listens on `127.0.0.1` only. It refuses other websites and non-local host
+  names, and every API call needs a secret. A window gets in with a one-time link, which becomes an
+  `HttpOnly`, `SameSite=Strict` cookie. A second `relay desktop` opens a window on the running
+  server only after that server accepts the token saved in `~/.relay/desktop.json`. A strict content
+  security policy applies, and only the app's own four files are served.
+- **Private storage:** `~/.relay` (chats, attachments, logs, config) is closed to other users on
+  macOS and Linux. On Windows it relies on your user profile's permissions.
+- **Secrets:** common key and token formats are redacted from the `AGENTS.md` progress block, the
+  log and saved probe results. This is a safety net, not a guarantee. The progress block holds parts
+  of your conversation, so check it before committing `AGENTS.md` to a shared repository. Chats in
+  `~/.relay` are stored as typed.
+- **Untrusted projects:** an `AGENTS.md` or `CLAUDE.md` that links outside the project is neither
+  read nor written. Its contents are still instructions your agents see, so read them in a
+  repository you don't trust. relay ignores relative `PATH` entries, so a project folder can't
+  supply a fake CLI.
+- **Permissions:** relay passes `--permission-mode auto` to CLIs that support it. Set
+  `"permissionMode": "default"` in `~/.relay/config.json` to be stricter. `--yolo` removes prompts
+  entirely.
 
 ## Auto mode
 
@@ -196,7 +236,6 @@ Override the defaults in `~/.relay/config.json`:
 | **qwen** | Qwen Code | Free | `claude` (stream-json) | Native `--resume` |
 | **junie** | JetBrains Junie | Paid | `junie` (json-stream) | Native `--session-id` |
 | **opencode**| OpenCode | Free | `text` / `pty` | Digest in prompt |
-
 | **aider** | Aider AI Pair | Paid | `text` / `pty` | Digest in prompt |
 | **cursor** | Cursor CLI | Paid | `text` / `pty` | Digest in prompt |
 | **copilot** | GitHub Copilot | Paid | `text` / `pty` | Digest in prompt |
@@ -309,8 +348,8 @@ The same backends can be declared in `~/.relay/config.json`:
 npm test
 ```
 
-66 checks, mostly against fake CLIs: failover on quota, native resume vs digest import,
+74 checks, mostly against fake CLIs: failover on quota, native resume vs digest import,
 text-dialect inlining, AGENTS.md block replacement, pinning, cooldown vs hard
 marks, cross-directory references, protocol classification from real `--help`
-output, the connect wizard, interruption, missing binaries, auto mode, tags, skills, the desktop server, desktop chats and attachments, and safe reply rendering. The terminal-screen
+output, the connect wizard, interruption, missing binaries, auto mode, tags, skills, the desktop server and its access control, desktop chats and attachments, safe reply rendering, secret redaction and cross-platform command lookup. The terminal-screen
 (`pty`) and probe checks depend on timing and can occasionally time out.

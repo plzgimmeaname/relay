@@ -14,9 +14,9 @@ Or just open `site/index.html` in a browser. Everything works without a build st
 
 ## Deploy
 
-Publish the contents of `site/` to any static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages). No environment variables or build command are required.
+The live site is <https://plzgimmeaname.github.io/relay/>. `.github/workflows/pages.yml` publishes `site/` to GitHub Pages on every push to `main` that changes it (the repository's Pages source is "GitHub Actions"). Any other static host works too; no environment variables or build command are required.
 
-For GitHub Pages, set the source to `/main/site` in the repository settings.
+The page has a content security policy. If you change the one inline script in `index.html`, update its `sha256-` hash there.
 
 ## Files
 

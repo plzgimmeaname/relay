@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadConfig, writeConfig, HOME } = require('../lib/config');
+const { privateDir } = require('../lib/security');
 const { Registry } = require('../lib/registry');
 const store = require('../lib/store');
 const { App } = require('../lib/app');
@@ -10,7 +11,7 @@ const { Agent, listAgents, findAgent } = require('../lib/agent');
 const { c, table, truncate, heading } = require('../lib/ui');
 const log = require('../lib/log');
 
-const VERSION = '0.1.0';
+const { version: VERSION } = require('../package.json');
 
 function parseArgs(argv) {
   const out = { _: [], cwd: process.cwd() };
@@ -44,6 +45,7 @@ function parseArgs(argv) {
     else if (a === '--force') out.force = true;
     else if (a === '--no-export') out.noExport = true;
     else if (a === '--as') out.as = argv[++i];
+    else if (a === '--port') out.port = argv[++i];
     else if (a.startsWith('-') && a.length > 1) throw new Error(`unknown flag: ${a}`);
     else out._.push(a);
   }
@@ -159,7 +161,7 @@ async function main() {
 
   const config = loadConfig();
   try {
-    fs.mkdirSync(config.home, { recursive: true });
+    privateDir(config.home);
   } catch {
     /* tolerate restricted sandbox */
   }
@@ -273,12 +275,9 @@ async function main() {
   }
 
   if (sub === 'serve') {
-    const { createServerInstance } = require('../lib/server');
+    const { launchDesktop } = require('../desktop/launcher');
     const port = Number(flags.port || flags._[1]) || 4242;
-    const instance = createServerInstance({ cwd: flags.cwd, home: config.home });
-    const info = await instance.listen(port);
-    console.log(c.bold(c.cyan('◆ Relay Server')) + ` listening at ${c.underline(info.url)}`);
-    console.log(c.gray('  Press Ctrl+C to stop.\n'));
+    await launchDesktop({ port, cwd: flags.cwd, headless: true });
     return;
   }
 
@@ -513,7 +512,7 @@ async function main() {
     const out = await app.turn(prompt);
     if (out.ok) {
       process.stdout.write((out.res.text || '') + '\n');
-      app.sync();
+      app.trySync();
       process.exit(0);
     }
     process.stderr.write(c.red(`relay: ${out.res?.kind || out.reason}`) + (out.res?.raw ? `: ${out.res.raw.split('\n').slice(-2).join(' ').slice(0, 300)}` : '') + '\n');
@@ -546,7 +545,7 @@ function openApp(config, registry, flags) {
 function printTurn(app, out) {
   if (out.ok) {
     process.stdout.write((out.res.text || '') + '\n');
-    app.sync();
+    app.trySync();
     process.exit(0);
   }
   process.stderr.write(c.red(`relay: ${out.res?.kind || out.reason}`) + (out.res?.raw ? `: ${out.res.raw.split('\n').slice(-2).join(' ').slice(0, 300)}` : '') + '\n');

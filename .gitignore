@@ -2,3 +2,6 @@ node_modules/
 *.log
 .DS_Store
 .qwen/
+dist/
+.freebuff/
+.playwright-mcp/

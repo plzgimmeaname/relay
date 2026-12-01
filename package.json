@@ -3,13 +3,28 @@
   "version": "0.1.0",
   "description": "one session across every coding CLI: shared transcript, priority-ordered credit failover, AGENTS.md sync",
   "license": "MIT",
-  "bin": { "relay": "bin/relay.js" },
+  "bin": {
+    "relay": "bin/relay.js"
+  },
   "main": "lib/app.js",
-  "files": ["bin", "lib", "desktop", "README.md"],
-  "engines": { "node": ">=18" },
+  "files": [
+    "bin",
+    "lib",
+    "desktop",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "node test/run.js",
     "desktop": "node desktop/launcher.js",
-    "serve": "node bin/relay.js serve"
-  }
+    "serve": "node bin/relay.js serve",
+    "build:desktop": "node scripts/build-desktop.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/plzgimmeaname/relay.git"
+  },
+  "homepage": "https://plzgimmeaname.github.io/relay/"
 }

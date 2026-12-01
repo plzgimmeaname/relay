@@ -43,6 +43,9 @@ function reset(overrides = {}) {
   fs.rmSync(path.join(process.env.RELAY_HOME, 'state.json'), { force: true });
 }
 
+// calls a test server the way a program holding its token does
+const asOwner = (web) => (url, init = {}) => fetch(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${web.token}` } });
+
 const quiet = { onTurnStart() {}, onFailover() {} };
 function ctx(cwd = CWD) {
   const config = loadConfig();
@@ -551,7 +554,7 @@ test('server API provides status, backend credit stats, and strategy updating', 
       });
       req.method = method;
       req.url = url;
-      req.headers = { host: 'localhost', 'content-type': 'application/json' };
+      req.headers = { host: 'localhost', 'content-type': 'application/json', authorization: `Bearer ${instance.token}` };
 
       let chunks = '';
       const res = new Writable({
@@ -934,7 +937,8 @@ test('desktop app: tags, skills and /auto work there just as in the terminal', a
   fs.mkdirSync(dir, { recursive: true });
   const web = createServerInstance({ cwd: dir });
   const { url } = await web.listen(0);
-  const send = async (prompt) => (await fetch(`${url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt }) })).text();
+  const call = asOwner(web);
+  const send = async (prompt) => (await call(`${url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt }) })).text();
   try {
     await send('@qb hello there');
     assert.equal(lastSeen().name, 'qb');
@@ -963,11 +967,12 @@ test('desktop "Sync now" writes AGENTS.md and shows only relay\'s block', async 
   fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# private project notes\n');
   const web = createServerInstance({ cwd: dir });
   const { url } = await web.listen(0);
+  const call = asOwner(web);
   try {
-    assert.equal((await (await fetch(`${url}/api/agents`)).json()).block, '');
-    await (await fetch(`${url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt: 'remember the blue door' }) })).text();
-    assert.equal((await (await fetch(`${url}/api/sync`, { method: 'POST' })).json()).ok, true);
-    const shown = (await (await fetch(`${url}/api/agents`)).json()).block;
+    assert.equal((await (await call(`${url}/api/agents`)).json()).block, '');
+    await (await call(`${url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt: 'remember the blue door' }) })).text();
+    assert.equal((await (await call(`${url}/api/sync`, { method: 'POST' })).json()).ok, true);
+    const shown = (await (await call(`${url}/api/agents`)).json()).block;
     assert.match(shown, /blue door/);
     assert.ok(!shown.includes('private project notes'));
     assert.match(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), /private project notes/);
@@ -983,7 +988,7 @@ test('desktop server refuses other websites and rebound host names', async () =>
   const { port } = await web.listen(0);
   const status = (headers) =>
     new Promise((resolve, reject) => {
-      require('http').get({ host: '127.0.0.1', port, path: '/api/status', headers }, (res) => {
+      require('http').get({ host: '127.0.0.1', port, path: '/api/status', headers: { authorization: `Bearer ${web.token}`, ...headers } }, (res) => {
         res.resume();
         resolve(res.statusCode);
       }).on('error', reject);
@@ -1038,13 +1043,14 @@ async function desktop(folder) {
   fs.mkdirSync(dir, { recursive: true });
   const web = createServerInstance({ cwd: dir });
   const { url } = await web.listen(0);
-  const get = async (p) => (await fetch(url + p)).json();
+  const call = asOwner(web);
+  const get = async (p) => (await call(url + p)).json();
   const post = async (p, body = {}) => {
-    const res = await fetch(url + p, { method: 'POST', body: JSON.stringify(body) });
+    const res = await call(url + p, { method: 'POST', body: JSON.stringify(body) });
     return { status: res.status, ...(await res.json()) };
   };
-  const send = async (prompt, extra = {}) => (await fetch(`${url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt, ...extra }) })).text();
-  return { web, url, dir, get, post, send };
+  const send = async (prompt, extra = {}) => (await call(`${url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt, ...extra }) })).text();
+  return { web, url, call, dir, get, post, send };
 }
 
 test('desktop chats: opening an old chat resumes it, so new messages go there', async () => {
@@ -1150,10 +1156,10 @@ test('desktop: one reply at a time, and the open chat cannot change under it', a
   reset({ order: ['slow'], backends: { slow: { command: process.execPath, prefixArgs: [path.join(DIR, 'fake-claude.js')], dialect: 'claude', env: { FAKE_MODE: 'ok', FAKE_NAME: 'slow', FAKE_STATE_DIR: root } } } });
   const d = await desktop('chat-busy');
   try {
-    const running = fetch(`${d.url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt: 'take your time' }) });
+    const running = d.call(`${d.url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt: 'take your time' }) });
     const response = await running; // headers arrive while the CLI is still starting
     assert.equal((await d.post('/api/chat/new')).status, 409);
-    assert.equal((await fetch(`${d.url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt: 'me too' }) })).status, 409);
+    assert.equal((await d.call(`${d.url}/api/prompt`, { method: 'POST', body: JSON.stringify({ prompt: 'me too' }) })).status, 409);
     await response.text();
     assert.equal((await d.post('/api/chat/new')).status, 200);
   } finally {
@@ -1198,6 +1204,156 @@ test('desktop markdown: formats replies without letting them inject markup or fe
   assert.doesNotMatch(hostile, /"onmouseover/i, 'the quote stays escaped inside the address');
   assert.ok(renderMarkdown('```js\nunfinished').includes('unfinished'), 'a half-streamed fence still renders');
   for (const odd of ['*'.repeat(5000), '['.repeat(5000), '> '.repeat(2000), '`'.repeat(3001)]) renderMarkdown(odd);
+});
+
+test('security: the api needs a secret, and a launch link works once', async () => {
+  reset(claudes('qa'));
+  const { createServerInstance } = require('../lib/server');
+  const web = createServerInstance({ cwd: CWD });
+  const { url } = await web.listen(0);
+  try {
+    assert.equal((await fetch(`${url}/api/status`)).status, 401);
+    assert.equal((await fetch(`${url}/api/prompt`, { method: 'POST', body: '{"prompt":"hi"}' })).status, 401);
+    assert.equal((await fetch(`${url}/api/status`, { headers: { authorization: `Bearer ${'0'.repeat(64)}` } })).status, 401);
+
+    const link = `${url}/?ticket=${web.issueTicket()}`;
+    const first = await fetch(link, { redirect: 'manual' });
+    assert.equal(first.status, 303);
+    assert.equal(first.headers.get('location'), '/', 'the secret leaves the address bar');
+    const cookie = first.headers.get('set-cookie');
+    assert.match(cookie, /HttpOnly; SameSite=Strict/);
+    assert.equal((await fetch(`${url}/api/status`, { headers: { cookie: cookie.split(';')[0] } })).status, 200);
+    assert.equal((await fetch(link, { redirect: 'manual' })).headers.get('set-cookie'), null, 'a used link is dead');
+
+    const asCookie = { cookie: cookie.split(';')[0] };
+    assert.equal((await fetch(`${url}/api/ticket`, { method: 'POST', headers: asCookie })).status, 403, 'a window cannot mint links');
+    const page = await fetch(url);
+    assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+    assert.equal(page.headers.get('x-frame-options'), 'DENY');
+    for (const sneaky of ['/..%2f..%2fpackage.json', '/server.js', '/%2e%2e/package.json', '/constructor']) {
+      assert.equal((await fetch(url + sneaky)).status, 404, sneaky);
+    }
+    const big = await asOwner(web)(`${url}/api/notes`, { method: 'POST', body: 'x'.repeat(13 * 1024 * 1024) });
+    assert.equal(big.status, 413);
+  } finally {
+    await web.close();
+  }
+});
+
+test('security: a second launch only trusts a server that knows the saved token', async () => {
+  reset(claudes('qa'));
+  const { launchDesktop, findRunning, instanceFile } = require('../desktop/launcher');
+  const home = process.env.RELAY_HOME;
+  const first = await launchDesktop({ port: 0, cwd: CWD, headless: true, quiet: true });
+  try {
+    if (process.platform !== 'win32') assert.equal(fs.statSync(instanceFile(home)).mode & 0o777, 0o600);
+    assert.equal((await findRunning(home)).port, first.port);
+    const second = await launchDesktop({ port: 0, cwd: CWD, headless: true, quiet: true });
+    assert.equal(second.reused, true);
+    const saved = JSON.parse(fs.readFileSync(instanceFile(home), 'utf8'));
+    fs.writeFileSync(instanceFile(home), JSON.stringify({ ...saved, token: 'f'.repeat(64) }));
+    assert.equal(await findRunning(home), null);
+  } finally {
+    await first.close();
+    fs.rmSync(instanceFile(home), { force: true });
+  }
+});
+
+test('security: relay keeps its folder private', () => {
+  const { privateDir, writePrivate } = require('../lib/security');
+  if (process.platform === 'win32') return;
+  const dir = path.join(root, 'locked');
+  fs.mkdirSync(dir, { mode: 0o755 });
+  privateDir(dir);
+  assert.equal(fs.statSync(dir).mode & 0o777, 0o700, 'an existing folder is tightened');
+  const file = path.join(dir, 'config.json');
+  fs.writeFileSync(file, '{}', { mode: 0o644 });
+  writePrivate(file, '{}');
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+});
+
+test('security: secrets are redacted before they reach AGENTS.md or the log', async () => {
+  const { redact } = require('../lib/security');
+  const fake = ['sk-ant-' + 'a1'.repeat(20), 'ghp_' + 'b2'.repeat(18), 'AKIA' + 'ABCDEFGH12345678', 'api_key="zz9' + 'q'.repeat(12) + '"', 'Authorization: Bearer abc123' + 'd'.repeat(20)];
+  for (const secret of fake) assert.match(redact(secret), /\[redacted\]/, secret.slice(0, 8));
+  const prose = 'the token: authentication failed, max_tokens: 4096, and the secret to good tests';
+  assert.equal(redact(prose), prose);
+  reset(claudes('qa'));
+  const dir = path.join(root, 'redactproj');
+  fs.mkdirSync(dir, { recursive: true });
+  const { app } = ctx(dir);
+  await app.turn(`use ${fake[0]} please`);
+  const written = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
+  assert.ok(!written.includes(fake[0]));
+  assert.match(written, /\[redacted\]/);
+  require('../lib/log').error('probe', { output: fake[1] });
+  assert.ok(!require('../lib/log').tail(5).join('\n').includes(fake[1]));
+});
+
+test('security: AGENTS.md links cannot reach outside the project', async () => {
+  reset(claudes('qa'));
+  const dir = path.join(root, 'linkproj');
+  fs.mkdirSync(dir, { recursive: true });
+  const outside = path.join(root, 'private.txt');
+  fs.writeFileSync(outside, 'do not share\n');
+  try {
+    fs.symlinkSync(outside, path.join(dir, 'AGENTS.md'));
+  } catch {
+    return; // Windows without permission to create links
+  }
+  assert.equal(store.agentsContext(dir), '', 'the target is not sent to a model');
+  const { app } = ctx(dir);
+  assert.equal((await app.turn('hello')).ok, true, 'a refused sync does not lose the reply');
+  assert.equal(fs.readFileSync(outside, 'utf8'), 'do not share\n');
+  assert.throws(() => app.sync(), /outside this folder/);
+
+  fs.rmSync(path.join(dir, 'AGENTS.md'));
+  fs.symlinkSync(path.join(root, 'not-yet-there'), path.join(dir, 'AGENTS.md'));
+  assert.throws(() => app.sync(), /outside this folder/);
+  assert.equal(fs.existsSync(path.join(root, 'not-yet-there')), false);
+
+  fs.rmSync(path.join(dir, 'AGENTS.md'));
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '# rules\n');
+  fs.symlinkSync('CLAUDE.md', path.join(dir, 'AGENTS.md'));
+  app.sync();
+  assert.match(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), /relay:progress/, 'links inside the project still work');
+});
+
+test('security: agent names cannot escape the agents folder', () => {
+  const { Agent, findAgent } = require('../lib/agent');
+  const home = process.env.RELAY_HOME;
+  for (const name of ['../escape', 'a/b', '..', '.hidden', '']) {
+    assert.throws(() => new Agent({ name, backend: 'qa', cwd: CWD, home }).save(), /bad agent name/, name);
+    assert.equal(findAgent(home, name), null);
+  }
+});
+
+test('portable: commands are found without a shell, and never in relative PATH entries', () => {
+  const { findOnPath, resolveSpawn } = require('../lib/platform');
+  const dir = path.join(root, 'bins');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'tool'), '#!/bin/sh\n', { mode: 0o755 });
+  if (process.platform !== 'win32') {
+    assert.equal(findOnPath('tool', { env: { PATH: dir } }), path.join(dir, 'tool'));
+    assert.equal(findOnPath('tool', { env: { PATH: '.:' }, cwd: dir }), null);
+    assert.equal(resolveSpawn('tool', [], { env: { PATH: `.:${dir}` } }).env.PATH, dir);
+  }
+});
+
+test('portable: npm .cmd wrappers are started directly, never through cmd.exe', () => {
+  const { readNpmShim, resolveSpawn } = require('../lib/platform');
+  const dir = path.join(root, 'shims');
+  fs.mkdirSync(dir, { recursive: true });
+  const shim = path.join(dir, 'cli.cmd');
+  fs.writeFileSync(shim, '@ECHO off\r\nIF EXIST "%dp0%\\node.exe" (\r\n  SET "_prog=%dp0%\\node.exe"\r\n)\r\n"%_prog%"  "%dp0%\\node_modules\\pkg\\cli.js" %*\r\n');
+  assert.equal(readNpmShim(shim), path.join(dir, 'node_modules', 'pkg', 'cli.js'));
+  fs.writeFileSync(path.join(dir, 'odd.cmd'), '@echo hi %*\r\n');
+  if (process.platform === 'win32') {
+    assert.throws(() => resolveSpawn(path.join(dir, 'odd.cmd')), /safely/);
+    fs.writeFileSync(path.join(dir, 'node.exe'), '');
+    const start = resolveSpawn(shim, ['a "quoted" & prompt']);
+    assert.deepEqual(start.args, [path.join(dir, 'node_modules', 'pkg', 'cli.js'), 'a "quoted" & prompt']);
+  }
 });
 
 function sessionIdOf(agent) {
